@@ -1,0 +1,77 @@
+#Multi-table JOIN
+
+SELECT
+    p.product_name,
+    p.product_code,
+    c.category_name,
+    s.supplier_name
+FROM products p
+LEFT JOIN categories c
+    ON p.category_id = c.category_id
+LEFT JOIN suppliers s
+    ON p.supplier_id = s.supplier_id;
+
+Aggregate query using GROUP BY and HAVING
+
+SELECT
+    p.product_name,
+    SUM(sb.quantity_remaining) AS total_stock
+FROM products p
+JOIN stock_batches sb
+    ON p.product_id = sb.product_id
+GROUP BY p.product_id, p.product_name
+HAVING SUM(sb.quantity_remaining) >= 10;
+
+#Subquery
+
+SELECT product_name
+FROM products
+WHERE product_id IN (
+    SELECT product_id
+    FROM stock_batches
+    GROUP BY product_id
+    HAVING SUM(quantity_remaining) < 10
+);
+
+#DataBase View
+
+SHOW FULL TABLES
+WHERE Table_type = 'VIEW';
+
+SELECT * FROM vw_inventory_stock;
+
+#Transaction
+
+START TRANSACTION;
+
+UPDATE stock_batches
+SET quantity_remaining = quantity_remaining - 1
+WHERE batch_id = 1
+AND quantity_remaining >= 1;
+
+INSERT INTO stock_movements
+    (product_id, batch_id, movement_type, quantity, notes)
+VALUES
+    (1, 1, 'OUT', 1, 'Transaction demonstration');
+
+SELECT *
+FROM stock_batches
+WHERE batch_id = 1;
+
+SELECT *
+FROM stock_movements
+WHERE batch_id = 1
+ORDER BY movement_id DESC;
+
+ROLLBACK;
+
+#Constraint Test
+
+INSERT INTO stock_movements
+    (product_id, batch_id, movement_type, quantity)
+VALUES
+    (1, 1, 'OUT', 0);
+
+
+
+
