@@ -72,6 +72,48 @@ INSERT INTO stock_movements
 VALUES
     (1, 1, 'OUT', 0);
 
+#Inventory Valuation by Supplier 
+#Shows every supplier's non-expired product count, total remaining units, and total stock cost value.
+
+SELECT 
+    s.supplier_name,
+    COUNT(DISTINCT p.product_id) AS products_supplied,
+    COALESCE(SUM(sb.quantity_remaining), 0) AS total_units,
+    COALESCE(SUM(sb.quantity_remaining * p.cost_price), 0) AS total_stock_value
+FROM suppliers s
+LEFT JOIN products p ON s.supplier_id = p.supplier_id
+LEFT JOIN stock_batches sb ON p.product_id = sb.product_id
+    AND (sb.expiration_date IS NULL OR sb.expiration_date >= CURDATE())
+GROUP BY s.supplier_id, s.supplier_name
+ORDER BY total_stock_value DESC;
+
+#Batch Expiration Status Report 
+#Lists all batches with an expiration date, calculates days remaining, and labels each batch as Expired, Expiring Soon, or Good.
+
+SELECT 
+    p.product_code,
+    p.product_name,
+    sb.batch_number,
+    sb.quantity_remaining,
+    sb.expiration_date,
+    DATEDIFF(sb.expiration_date, CURDATE()) AS days_left,
+    CASE
+        WHEN sb.expiration_date < CURDATE() THEN 'Expired'
+        WHEN DATEDIFF(sb.expiration_date, CURDATE()) <= 30 THEN 'Expiring Soon'
+        ELSE 'Good'
+    END AS batch_status
+FROM stock_batches sb
+JOIN products p ON sb.product_id = p.product_id
+WHERE sb.expiration_date IS NOT NULL
+ORDER BY sb.expiration_date ASC;
+
+
+#Safe Constraint 
+INSERT INTO stock_batches (product_id, batch_number, quantity_received, quantity_remaining, purchase_date, expiration_date)
+VALUES (1, 'TEST-ERR', 10, 15, '2026-11-25', '2026-12-25');
+
+
+
 
 
 
